@@ -1,0 +1,12 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel de asistencia</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><div class="brand">ADN <span>GESTIÓN</span></div><a class="headerlink" href="/admin/logout">Cerrar sesión</a></header><main class="wide">
+<h1>Panel de control de asistencia</h1><p class="muted">{{ workplace }}</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{category}}">{{message}}</div>{% endfor %}{% endwith %}
+<section class="panel"><h2>Registrar trabajador</h2><form method="post" action="/admin/workers" class="workerForm">
+<div><label>Código</label><input name="code" placeholder="ADN001" required></div><div><label>Nombre completo</label><input name="full_name" required></div><div><label>Cargo</label><input name="role" placeholder="Conserje / Limpieza"></div><button class="entry">Agregar</button></form>
+<h3>Personal registrado</h3><div class="tablewrap"><table><tr><th>Código</th><th>Trabajador</th><th>Cargo</th><th>Estado</th><th>Acción</th></tr>
+{% for w in workers %}<tr><td>{{w.code}}</td><td>{{w.full_name}}</td><td>{{w.role}}</td><td>{{'Activo' if w.active else 'Inactivo'}}</td><td><form method="post" action="/admin/worker/{{w.id}}/toggle"><button class="secondary compact">{{'Desactivar' if w.active else 'Activar'}}</button></form></td></tr>{% else %}<tr><td colspan="5">Aún no hay trabajadores registrados.</td></tr>{% endfor %}</table></div></section>
+<section class="panel"><div class="sectionhead"><h2>Últimas marcaciones</h2><a class="buttonlink" href="/admin/export.csv">Exportar Excel/CSV</a></div>
+<div class="tablewrap"><table><tr><th>Fecha y hora</th><th>Trabajador</th><th>Marcación</th><th>Distancia</th><th>GPS</th><th>Foto</th></tr>
+{% for r in records %}<tr><td>{{r.recorded_at}}</td><td>{{r.full_name}}<br><small>{{r.code}} · {{r.role}}</small></td><td><span class="pill">{{r.event}}</span></td><td>{{'%.0f'|format(r.distance_m)}} m</td><td><a target="_blank" href="https://maps.google.com/?q={{r.latitude}},{{r.longitude}}">Ver mapa</a></td><td><a target="_blank" href="/photos/{{r.photo}}">Ver foto</a></td></tr>{% else %}<tr><td colspan="6">Todavía no hay marcaciones.</td></tr>{% endfor %}</table></div></section>
+</main></body></html>

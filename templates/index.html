@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADN Gestión | Asistencia</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><div class="brand">ADN <span>GESTIÓN</span></div><small>Control de asistencia</small></header>
+<main class="panel">
+<h1>Marcación de asistencia</h1><p class="muted">{{ workplace }} · Perímetro autorizado: {{ radius }} metros</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{category}}">{{message}}</div>{% endfor %}{% endwith %}
+<form id="markForm" method="post" action="/mark">
+<label for="code">Código del trabajador</label><input id="code" name="code" required autocomplete="off" placeholder="Ej. ADN001">
+<label>Fotografía de verificación</label>
+<div class="camera"><video id="video" autoplay playsinline></video><canvas id="canvas" hidden></canvas><img id="preview" alt="Vista previa" hidden></div>
+<div class="actions"><button type="button" class="secondary" id="startCamera">Activar cámara</button><button type="button" class="secondary" id="takePhoto">Tomar fotografía</button></div>
+<input type="hidden" name="photo" id="photo">
+<label>Ubicación GPS</label><div id="locationStatus" class="location">Aún no se ha capturado la ubicación.</div>
+<input type="hidden" name="latitude" id="latitude"><input type="hidden" name="longitude" id="longitude">
+<button type="button" class="secondary full" id="getLocation">Obtener ubicación GPS</button>
+<div class="actions"><button class="entry" name="event" value="ENTRADA">MARCAR ENTRADA</button><button class="exit" name="event" value="SALIDA">MARCAR SALIDA</button></div>
+<p class="small">La marcación requiere fotografía y ubicación GPS dentro del perímetro autorizado. El navegador solicitará permiso para usar la cámara y ubicación.</p>
+</form><a class="adminLink" href="/admin/login">Acceso administración</a>
+</main>
+<script>
+const video=document.getElementById('video'), canvas=document.getElementById('canvas'), preview=document.getElementById('preview');
+let stream=null;
+document.getElementById('startCamera').onclick=async()=>{
+ try { stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}); video.srcObject=stream; }
+ catch(e){ alert('No se pudo activar la cámara. Autorice el permiso y utilice HTTPS.'); }
+};
+document.getElementById('takePhoto').onclick=()=>{
+ if(!stream){alert('Primero active la cámara.');return;}
+ canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ canvas.getContext('2d').drawImage(video,0,0);
+ const data=canvas.toDataURL('image/jpeg',0.82);
+ document.getElementById('photo').value=data;preview.src=data;preview.hidden=false;video.hidden=true;
+};
+document.getElementById('getLocation').onclick=()=>{
+ const status=document.getElementById('locationStatus');
+ if(!navigator.geolocation){status.textContent='Geolocalización no disponible.';return;}
+ status.textContent='Obteniendo ubicación…';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  document.getElementById('latitude').value=pos.coords.latitude;
+  document.getElementById('longitude').value=pos.coords.longitude;
+  status.textContent=`Ubicación capturada: ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)} (precisión aprox. ${Math.round(pos.coords.accuracy)} m)`;
+ },err=>{status.textContent='No se obtuvo GPS. Active la ubicación y permita el acceso.';},
+ {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+};
+document.getElementById('markForm').onsubmit=(e)=>{
+ if(!document.getElementById('photo').value || !document.getElementById('latitude').value){e.preventDefault();alert('Debe tomar la fotografía y obtener la ubicación GPS antes de marcar.');}
+};
+</script></body></html>
